@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 AGENT_NAME = "zarbig-yt-agent"
 HOST = "127.0.0.1"
 PORT = 8787
