@@ -71,7 +71,7 @@ POST /cancel      200 { cancelled: true }
 POST /folder/pick 200 { folder } | 503 { error: "dialog unavailable" }
 ```
 
-CORS: exact origin (`https://georg342.github.io`, any `http://localhost:<port>`/`http://127.0.0.1:<port>` for dev), `Access-Control-Allow-Headers: content-type, x-token`, `Access-Control-Allow-Methods: GET, POST, OPTIONS`, `Access-Control-Allow-Private-Network: true`, `Vary: Origin`, `OPTIONS` -> 204.
+CORS: exact origin (`https://getoledo-co.github.io`, any `http://localhost:<port>`/`http://127.0.0.1:<port>` for dev), `Access-Control-Allow-Headers: content-type, x-token`, `Access-Control-Allow-Methods: GET, POST, OPTIONS`, `Access-Control-Allow-Private-Network: true`, `Vary: Origin`, `OPTIONS` -> 204.
 
 ## [Files]
 
@@ -97,7 +97,7 @@ CORS: exact origin (`https://georg342.github.io`, any `http://localhost:<port>`/
 
 ### Published outside the repo
 
-`zarbig-yt-agent.zip` as a GitHub Release asset (`v1`), zipped from `agent/` without `bin/`. Page link: `https://github.com/georg342/zarbig/releases/latest/download/zarbig-yt-agent.zip`.
+`zarbig-yt-agent.zip` as a GitHub Release asset (`v1`), zipped from `agent/` without `bin/`. Page link: `https://github.com/getoledo-co/zarbig/releases/latest/download/zarbig-yt-agent.zip`.
 
 ## [Functions]
 

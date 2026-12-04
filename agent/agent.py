@@ -25,7 +25,7 @@ HOST = "127.0.0.1"
 PORT = 8787
 MAX_ITEMS = 200
 MAX_BODY = 64 * 1024
-SESSION_ORIGIN = "https://georg342.github.io"
+SESSION_ORIGIN = "https://getoledo-co.github.io"
 ALLOWED_HOSTS = {
     "youtube.com",
     "www.youtube.com",
