@@ -8,6 +8,15 @@ const JINA_TIMEOUT_MS = 25000;
 const STORAGE_KEYS = { ytKey: 'zb_yt_key', adminCfg: 'zb_admin_cfg', excludeKeywords: 'zb_exclude_keywords', ytLinks: 'zb_yt_links', playlistUrl: 'zb_playlist_url', jinaKey: 'zb_jina_key' };
 const DEFAULT_SUFFIXES = ['topic', 'official audio'];
 const COOKIE_BROWSERS = ['chrome', 'edge', 'firefox'];
+// seeded the first time the page runs (no key in localStorage): drops uploads
+// that are not the track itself. after that the pills are whatever the user
+// made them — an empty list is a real choice and is never re-seeded.
+const DEFAULT_EXCLUDE_KEYWORDS = [
+  'video', 'live', 'ao vivo', 'from the basement', 'tiny desk',
+  'interview', 'podcast', 'reaction', 'tutorial', 'making of',
+  'behind the scenes', 'trailer', 'teaser', 'karaoke', 'vlog',
+  'unboxing', 'shorts',
+];
 const DEFAULT_ADMIN_CFG = {
   maxResults: 15,
   delayMs: 1000,
@@ -133,9 +142,17 @@ let descartesFiltro = 0;
 
 function lerKeywordsExclusao() {
   try {
-    return parseKeywordsExclusao(localStorage.getItem(STORAGE_KEYS.excludeKeywords));
+    const salvo = localStorage.getItem(STORAGE_KEYS.excludeKeywords);
+    // no key yet: first run seeds the defaults and writes them right away, so a
+    // removed pill stays removed after a reload
+    if (salvo === null) {
+      const padrao = parseKeywordsExclusao(DEFAULT_EXCLUDE_KEYWORDS);
+      localStorage.setItem(STORAGE_KEYS.excludeKeywords, padrao.join(', '));
+      return padrao;
+    }
+    return parseKeywordsExclusao(salvo);
   } catch (e) {
-    return [];
+    return parseKeywordsExclusao(DEFAULT_EXCLUDE_KEYWORDS);
   }
 }
 
