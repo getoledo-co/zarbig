@@ -21,15 +21,31 @@ const statusDiv = document.getElementById('status');
 const listaSets = document.getElementById('listaSets');
 const audioPlayerCard = document.getElementById('audioPlayerCard');
 const audioPlayer = document.getElementById('audioPlayer');
-const playerTitle = document.getElementById('playerTitle');
 const uploadCard = document.getElementById('uploadCard');
 const btnAdminToggle = document.getElementById('btnAdminToggle');
 const btnSkipBack = document.getElementById('btnSkipBack');
 const btnSkipForward = document.getElementById('btnSkipForward');
+const playerMiniPlay = document.getElementById('playerMiniPlay');
+const playerMini = document.getElementById('playerMini');
+const playerPlay = document.getElementById('playerPlay');
+const playerExpand = document.getElementById('playerExpand');
+const playerCollapse = document.getElementById('playerCollapse');
+const playerCloseMini = document.getElementById('playerCloseMini');
+const playerCloseFull = document.getElementById('playerCloseFull');
+const playerBackdrop = document.getElementById('playerBackdrop');
+const playerSeek = document.getElementById('playerSeek');
+const playerElapsed = document.getElementById('playerElapsed');
+const playerDuration = document.getElementById('playerDuration');
+const playerWaveBase = document.getElementById('playerWaveBase');
+const playerWaveFill = document.getElementById('playerWaveFill');
+const playerTitleEls = document.querySelectorAll('.js-player-title');
+const playerSubEls = document.querySelectorAll('.js-player-sub');
 
 let currentFiles = [];
 let isAdmin = false;
 let deepLinkHandled = false;
+let currentSetKey = '';
+let isSeeking = false;
 
 // builds the shareable link: this same page + ?set=<file name>, so opening it
 // loads the sets page and starts the requested set.
@@ -41,8 +57,141 @@ function buildSetShareUrl(fileName) {
   return url.toString();
 }
 
-// skip 15 seconds back/forward in the fixed player
+// ==========================================
+// PLAYER (SoundCloud-style mini + full deck)
+// ==========================================
 const SKIP_SECONDS = 15;
+const WAVEFORM_BARS = 64;
+
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const total = Math.floor(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = String(total % 60).padStart(2, '0');
+  if (hours > 0) return `${hours}:${String(minutes).padStart(2, '0')}:${secs}`;
+  return `${minutes}:${secs}`;
+}
+
+function hashString(value) {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function mulberry32(seed) {
+  let state = seed;
+  return () => {
+    state = (state + 0x6D2B79F5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// deterministic waveform per set, so each set has its own shape
+function buildWaveform(seedText) {
+  const random = mulberry32(hashString(seedText));
+  const heights = [];
+  for (let i = 0; i < WAVEFORM_BARS; i += 1) {
+    const envelope = 0.4 + 0.6 * Math.abs(Math.sin((i / WAVEFORM_BARS) * Math.PI * 2.3));
+    heights.push(Math.min(100, Math.round(14 + random() * 62 * envelope + random() * 12)));
+  }
+  const makeLayer = () => {
+    const fragment = document.createDocumentFragment();
+    heights.forEach(height => {
+      const bar = document.createElement('span');
+      bar.style.height = `${height}%`;
+      fragment.appendChild(bar);
+    });
+    return fragment;
+  };
+  playerWaveBase.replaceChildren(makeLayer());
+  playerWaveFill.replaceChildren(makeLayer());
+  audioPlayerCard.style.setProperty('--player-progress', '0%');
+}
+
+function setPlayerMeta(title, subtitle) {
+  playerTitleEls.forEach(el => { el.textContent = title; });
+  playerSubEls.forEach(el => { el.textContent = subtitle; });
+}
+
+function updatePlayButtons() {
+  const playing = Boolean(audioPlayer.src) && !audioPlayer.paused && !audioPlayer.ended;
+  [playerPlay, playerMiniPlay].forEach(button => {
+    button.innerHTML = `<i class="ph ph-${playing ? 'pause' : 'play'}" aria-hidden="true"></i>`;
+    button.setAttribute('aria-label', playing ? 'pause' : 'play');
+    button.setAttribute('title', playing ? 'pause' : 'play');
+  });
+}
+
+function updateProgress() {
+  const duration = audioPlayer.duration;
+  const current = audioPlayer.currentTime;
+  const ratio = Number.isFinite(duration) && duration > 0
+    ? Math.min(Math.max(current / duration, 0), 1)
+    : 0;
+  audioPlayerCard.style.setProperty('--player-progress', `${ratio * 100}%`);
+  if (!isSeeking && document.activeElement !== playerSeek) {
+    playerSeek.value = String(Math.round(ratio * 1000));
+  }
+  playerElapsed.textContent = formatTime(current);
+  playerDuration.textContent = formatTime(Number.isFinite(duration) ? duration : 0);
+  playerSeek.setAttribute('aria-valuetext', `${formatTime(current)} / ${formatTime(Number.isFinite(duration) ? duration : 0)}`);
+}
+
+function openPlayer() {
+  audioPlayerCard.classList.add('is-open');
+  audioPlayerCard.setAttribute('aria-hidden', 'false');
+  audioPlayerCard.removeAttribute('inert');
+  document.body.classList.add('is-playing');
+}
+
+function collapsePlayer() {
+  audioPlayerCard.classList.remove('is-expanded');
+  document.body.classList.remove('is-player-expanded');
+  playerBackdrop.hidden = true;
+  playerExpand.setAttribute('aria-expanded', 'false');
+}
+
+function expandPlayer() {
+  if (!audioPlayer.src) return;
+  audioPlayerCard.classList.add('is-expanded');
+  document.body.classList.add('is-player-expanded');
+  playerBackdrop.hidden = false;
+  playerExpand.setAttribute('aria-expanded', 'true');
+}
+
+function closePlayer() {
+  audioPlayer.pause();
+  audioPlayer.removeAttribute('src');
+  audioPlayer.load();
+  currentSetKey = '';
+  audioPlayerCard.classList.remove('is-open', 'is-expanded');
+  audioPlayerCard.setAttribute('aria-hidden', 'true');
+  audioPlayerCard.setAttribute('inert', '');
+  document.body.classList.remove('is-playing', 'is-player-expanded');
+  playerBackdrop.hidden = true;
+  playerExpand.setAttribute('aria-expanded', 'false');
+  playerSeek.value = '0';
+  playerElapsed.textContent = '0:00';
+  playerDuration.textContent = '0:00';
+  audioPlayerCard.style.setProperty('--player-progress', '0%');
+  setPlayerMeta('no track playing', 'pick a set to play');
+  updatePlayButtons();
+}
+
+function togglePlayback() {
+  if (!audioPlayer.src) return;
+  if (audioPlayer.paused) {
+    audioPlayer.play().catch(() => mostrarToast('tap play to start the set'));
+  } else {
+    audioPlayer.pause();
+  }
+}
 
 function skipPlayback(seconds) {
   if (!audioPlayer.src || !Number.isFinite(audioPlayer.currentTime)) return;
@@ -51,10 +200,50 @@ function skipPlayback(seconds) {
     target = Math.min(target, audioPlayer.duration);
   }
   audioPlayer.currentTime = Math.max(target, 0);
+  updateProgress();
 }
 
 btnSkipBack.addEventListener('click', () => skipPlayback(-SKIP_SECONDS));
 btnSkipForward.addEventListener('click', () => skipPlayback(SKIP_SECONDS));
+playerPlay.addEventListener('click', togglePlayback);
+playerMiniPlay.addEventListener('click', togglePlayback);
+playerMini.addEventListener('click', event => {
+  if (event.target.closest('button')) return;
+  expandPlayer();
+});
+playerExpand.addEventListener('click', expandPlayer);
+playerCollapse.addEventListener('click', collapsePlayer);
+playerBackdrop.addEventListener('click', collapsePlayer);
+playerCloseMini.addEventListener('click', closePlayer);
+playerCloseFull.addEventListener('click', closePlayer);
+
+playerSeek.addEventListener('input', () => {
+  const duration = audioPlayer.duration;
+  if (!Number.isFinite(duration) || duration <= 0) return;
+  const ratio = Number(playerSeek.value) / 1000;
+  audioPlayer.currentTime = ratio * duration;
+  audioPlayerCard.style.setProperty('--player-progress', `${ratio * 100}%`);
+  playerElapsed.textContent = formatTime(audioPlayer.currentTime);
+});
+playerSeek.addEventListener('pointerdown', () => { isSeeking = true; });
+playerSeek.addEventListener('change', () => { isSeeking = false; });
+playerSeek.addEventListener('blur', () => { isSeeking = false; });
+window.addEventListener('pointerup', () => { isSeeking = false; });
+window.addEventListener('pointercancel', () => { isSeeking = false; });
+
+audioPlayer.addEventListener('play', updatePlayButtons);
+audioPlayer.addEventListener('pause', updatePlayButtons);
+audioPlayer.addEventListener('ended', updatePlayButtons);
+audioPlayer.addEventListener('timeupdate', updateProgress);
+audioPlayer.addEventListener('loadedmetadata', updateProgress);
+audioPlayer.addEventListener('durationchange', updateProgress);
+audioPlayer.addEventListener('error', () => mostrarToast('could not play this set'));
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && audioPlayerCard.classList.contains('is-expanded')) {
+    collapsePlayer();
+  }
+});
 
 // ==========================================
 // CUSTOM MODAL POPUPS (SHARED HELPER FROM main.js)
@@ -284,13 +473,21 @@ async function loadSets() {
       </div>
     `;
 
-    // Play action
+    // Play action: opens the mini player and plays. Clicking the set that is
+    // already loaded toggles pause/play instead of restarting it.
     const playHandler = (autoStart = false) => {
+      if (currentSetKey === file.name && audioPlayer.src) {
+        openPlayer();
+        togglePlayback();
+        return;
+      }
+      currentSetKey = file.name;
       audioPlayer.src = publicUrl;
-      playerTitle.innerText = displayName;
-      audioPlayerCard.style.display = 'block';
-      // keeps the fixed player from covering page content
-      document.body.classList.add('is-playing');
+      setPlayerMeta(displayName, `${sizeMB} mb • ${ext}`);
+      buildWaveform(file.name);
+      openPlayer();
+      updatePlayButtons();
+      updateProgress();
       audioPlayer.play().catch(() => {
         // autoplay via a shared link can be blocked by the browser
         if (autoStart) mostrarToast('tap play to start the set');

@@ -128,7 +128,8 @@ api: `GET /health`, `GET /status`, `POST /download`, `POST /cancel`, `POST /fold
 
 
 - upload de áudio para o bucket — nome final: `<timestamp>--<nome_normalizado>.<ext>`;
-- lista os sets, reproduz no player fixo e copia o link público;
+- lista os sets e reproduz no player fixo estilo soundcloud: mini bar que sobe ao dar play, deck expandido com waveform/seek, ±15s e capa gerada;
+- copia o link do set (`?set=<arquivo>`), que abre a página de sets já tocando o set;
 - excluir um set ou limpar o bucket exige **admin mode** (senha digitada → md5 comparado com `ADMIN_HASH`).
 
 ### file share (`pages/files.html`)

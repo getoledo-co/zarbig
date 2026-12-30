@@ -67,33 +67,62 @@
   </div>
   </main>
 
-  <!-- Player de Áudio Integrado Fixo -->
-  <div id="audioPlayerCard" class="audio-player-card">
-    <div class="player-info">
-      <span id="playerTitle" class="player-title" aria-live="polite">no track playing</span>
-      <div class="player-controls">
+  <!-- SoundCloud-style player: collapses to a mini bar, expands to the full deck -->
+  <div id="playerBackdrop" class="player-backdrop" hidden></div>
+
+  <section id="audioPlayerCard" class="audio-player-card" aria-label="set player" aria-hidden="true" inert>
+    <div class="player-progress-track" aria-hidden="true"><div class="player-progress-fill"></div></div>
+
+    <div id="playerMini" class="player-mini">
+      <div class="player-cover" aria-hidden="true"><i class="ph ph-waveform"></i></div>
+      <div class="player-meta">
+        <span class="player-title js-player-title" aria-live="polite">no track playing</span>
+        <span class="player-sub js-player-sub">pick a set to play</span>
+      </div>
+      <button id="playerMiniPlay" class="player-mini-play" type="button" title="play" aria-label="play"><i class="ph ph-play" aria-hidden="true"></i></button>
+      <button id="playerExpand" class="player-icon-btn" type="button" title="expand player" aria-label="expand player" aria-expanded="false" aria-controls="playerFull"><i class="ph ph-caret-up" aria-hidden="true"></i></button>
+      <button id="playerCloseMini" class="player-icon-btn" type="button" title="close player" aria-label="close player"><i class="ph ph-x" aria-hidden="true"></i></button>
+    </div>
+
+    <div id="playerFull" class="player-full">
+      <div class="player-full-bar">
+        <span class="player-now-label">now playing</span>
+        <div class="player-full-actions">
+          <button id="playerCollapse" class="player-icon-btn" type="button" title="collapse player" aria-label="collapse player" aria-expanded="true" aria-controls="playerFull"><i class="ph ph-caret-down" aria-hidden="true"></i></button>
+          <button id="playerCloseFull" class="player-icon-btn" type="button" title="close player" aria-label="close player"><i class="ph ph-x" aria-hidden="true"></i></button>
+        </div>
+      </div>
+
+      <div class="player-hero">
+        <div class="player-cover player-cover-xl" aria-hidden="true"><i class="ph ph-waveform"></i></div>
+        <div class="player-meta player-meta-center">
+          <span class="player-title player-title-lg js-player-title">no track playing</span>
+          <span class="player-sub js-player-sub">pick a set to play</span>
+        </div>
+      </div>
+
+      <div class="player-wave-wrap">
+        <div class="player-wave" id="playerWave">
+          <div class="player-wave-layer player-wave-base" id="playerWaveBase" aria-hidden="true"></div>
+          <div class="player-wave-layer player-wave-fill" id="playerWaveFill" aria-hidden="true"></div>
+          <input type="range" id="playerSeek" class="player-seek" min="0" max="1000" step="1" value="0" aria-label="seek set">
+        </div>
+        <div class="player-times"><span id="playerElapsed">0:00</span><span id="playerDuration">0:00</span></div>
+      </div>
+
+      <div class="player-transport">
         <button id="btnSkipBack" class="player-skip" type="button" title="back 15 seconds" aria-label="back 15 seconds">-15s</button>
+        <button id="playerPlay" class="player-play" type="button" title="play" aria-label="play"><i class="ph ph-play" aria-hidden="true"></i></button>
         <button id="btnSkipForward" class="player-skip" type="button" title="forward 15 seconds" aria-label="forward 15 seconds">+15s</button>
-        <button class="player-close" type="button" aria-label="close player" onclick="closeAudioPlayer()"><i class="ph ph-x" aria-hidden="true"></i></button>
       </div>
     </div>
-    <audio id="audioPlayer" controls></audio>
-  </div>
+
+    <audio id="audioPlayer" preload="metadata"></audio>
+  </section>
 
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="../assets/js/main.js"></script>
-  <script>
-    function closeAudioPlayer() {
-      const playerCard = document.getElementById('audioPlayerCard');
-      const audio = document.getElementById('audioPlayer');
-      audio.pause();
-      audio.src = '';
-      playerCard.style.display = 'none';
-      // releases the fixed-player bottom offset
-      document.body.classList.remove('is-playing');
-    }
-  </script>
   <script type="module" src="../assets/js/sets.js"></script>
 </body>
 </html>
