@@ -24,6 +24,8 @@ const audioPlayer = document.getElementById('audioPlayer');
 const playerTitle = document.getElementById('playerTitle');
 const uploadCard = document.getElementById('uploadCard');
 const btnAdminToggle = document.getElementById('btnAdminToggle');
+const btnSkipBack = document.getElementById('btnSkipBack');
+const btnSkipForward = document.getElementById('btnSkipForward');
 
 let currentFiles = [];
 let isAdmin = false;
@@ -38,6 +40,21 @@ function buildSetShareUrl(fileName) {
   url.searchParams.set('set', fileName);
   return url.toString();
 }
+
+// skip 15 seconds back/forward in the fixed player
+const SKIP_SECONDS = 15;
+
+function skipPlayback(seconds) {
+  if (!audioPlayer.src || !Number.isFinite(audioPlayer.currentTime)) return;
+  let target = audioPlayer.currentTime + seconds;
+  if (Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+    target = Math.min(target, audioPlayer.duration);
+  }
+  audioPlayer.currentTime = Math.max(target, 0);
+}
+
+btnSkipBack.addEventListener('click', () => skipPlayback(-SKIP_SECONDS));
+btnSkipForward.addEventListener('click', () => skipPlayback(SKIP_SECONDS));
 
 // ==========================================
 // CUSTOM MODAL POPUPS (SHARED HELPER FROM main.js)

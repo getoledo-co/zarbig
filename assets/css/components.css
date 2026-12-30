@@ -205,6 +205,30 @@ body.is-playing { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px))
   font-weight: 600;
   color: var(--accent);
 }
+.player-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.player-skip {
+  background: none;
+  border: var(--border-width) solid var(--border-color);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+  width: auto;
+  height: 36px;
+  min-width: 44px;
+  margin: 0;
+  padding: 0 8px;
+}
+.player-skip:hover {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+}
 .player-close {
   background: none;
   border: var(--border-width) solid transparent;

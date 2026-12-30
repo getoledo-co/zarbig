@@ -71,7 +71,11 @@
   <div id="audioPlayerCard" class="audio-player-card">
     <div class="player-info">
       <span id="playerTitle" class="player-title" aria-live="polite">no track playing</span>
-      <button class="player-close" type="button" aria-label="close player" onclick="closeAudioPlayer()"><i class="ph ph-x" aria-hidden="true"></i></button>
+      <div class="player-controls">
+        <button id="btnSkipBack" class="player-skip" type="button" title="back 15 seconds" aria-label="back 15 seconds">-15s</button>
+        <button id="btnSkipForward" class="player-skip" type="button" title="forward 15 seconds" aria-label="forward 15 seconds">+15s</button>
+        <button class="player-close" type="button" aria-label="close player" onclick="closeAudioPlayer()"><i class="ph ph-x" aria-hidden="true"></i></button>
+      </div>
     </div>
     <audio id="audioPlayer" controls></audio>
   </div>
