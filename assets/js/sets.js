@@ -27,6 +27,17 @@ const btnAdminToggle = document.getElementById('btnAdminToggle');
 
 let currentFiles = [];
 let isAdmin = false;
+let deepLinkHandled = false;
+
+// builds the shareable link: this same page + ?set=<file name>, so opening it
+// loads the sets page and starts the requested set.
+function buildSetShareUrl(fileName) {
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('set', fileName);
+  return url.toString();
+}
 
 // ==========================================
 // CUSTOM MODAL POPUPS (SHARED HELPER FROM main.js)
@@ -217,6 +228,9 @@ async function loadSets() {
   btnDeleteAll.style.display = isAdmin ? 'inline-block' : 'none';
   listaSets.innerHTML = '';
 
+  const requestedSet = deepLinkHandled ? null : new URLSearchParams(window.location.search).get('set');
+  let deepLinkTarget = null;
+
   currentFiles.forEach(file => {
     const { data: publicUrlData } = supabase.storage
       .from(BUCKET_NAME)
@@ -248,28 +262,35 @@ async function loadSets() {
       <div class="set-actions">
         <button class="btn-action-play" type="button" title="play" aria-label="play"><i class="ph ph-play" aria-hidden="true"></i></button>
         <a class="btn-action-dl" href="${escapedUrl}" target="_blank" rel="noopener" download="${escapedName}.${ext}" title="download" aria-label="download"><i class="ph ph-download-simple" aria-hidden="true"></i></a>
-        <button class="btn-action-copy" type="button" title="copy download link" aria-label="copy download link"><i class="ph ph-link" aria-hidden="true"></i></button>
+        <button class="btn-action-copy" type="button" title="copy set link" aria-label="copy set link"><i class="ph ph-link" aria-hidden="true"></i></button>
         ${isAdmin ? `<button class="btn-action-del" type="button" title="delete set" aria-label="delete set"><i class="ph ph-trash" aria-hidden="true"></i></button>` : ''}
       </div>
     `;
 
     // Play action
-    const playHandler = () => {
+    const playHandler = (autoStart = false) => {
       audioPlayer.src = publicUrl;
       playerTitle.innerText = displayName;
       audioPlayerCard.style.display = 'block';
       // keeps the fixed player from covering page content
       document.body.classList.add('is-playing');
-      audioPlayer.play().catch(() => {});
+      audioPlayer.play().catch(() => {
+        // autoplay via a shared link can be blocked by the browser
+        if (autoStart) mostrarToast('tap play to start the set');
+      });
     };
 
-    li.querySelector('.set-avatar').addEventListener('click', playHandler);
-    li.querySelector('.btn-action-play').addEventListener('click', playHandler);
+    li.querySelector('.set-avatar').addEventListener('click', () => playHandler());
+    li.querySelector('.btn-action-play').addEventListener('click', () => playHandler());
 
-    // Copy link action
+    // Copy link action: shares this page with ?set=<file name>, not the raw storage url
     li.querySelector('.btn-action-copy').addEventListener('click', () => {
-      window.copyText(publicUrl, 'download link copied!');
+      window.copyText(buildSetShareUrl(file.name), 'set link copied!');
     });
+
+    if (requestedSet && file.name === requestedSet) {
+      deepLinkTarget = { play: playHandler, li };
+    }
 
     // Delete action (only if admin)
     if (isAdmin) {
@@ -278,6 +299,18 @@ async function loadSets() {
 
     listaSets.appendChild(li);
   });
+
+  // Deep link: ?set=<file name> opens the page and starts that set.
+  if (requestedSet) {
+    deepLinkHandled = true;
+    if (deepLinkTarget) {
+      deepLinkTarget.li.classList.add('set-card-target');
+      deepLinkTarget.li.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      deepLinkTarget.play(true);
+    } else {
+      mostrarToast('set not found');
+    }
+  }
 }
 
 // ==========================================
