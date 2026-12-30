@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0c0c0c">
   <meta name="description" content="upload, play and share dj sets from cloud storage.">
   <title>zarbig - dj sets</title>
+  <script src="../assets/js/shell-redirect.js"></script>
   <link rel="stylesheet" href="../assets/css/main.css">
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/blueimp-md5/2.19.0/js/md5.min.js"></script>
@@ -27,6 +28,24 @@
       <h3 class="section-title">available sets</h3>
       <button id="btnDeleteAll" class="btn-danger-outline" style="display: none;"><i class="ph ph-trash" aria-hidden="true"></i> delete all</button>
     </div>
+
+    <div class="sets-toolbar">
+      <label class="sets-search" for="setSearch">
+        <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+        <input id="setSearch" type="search" placeholder="search sets..." aria-label="search sets" autocomplete="off">
+      </label>
+      <select id="setSort" class="sets-sort" aria-label="sort sets">
+        <option value="newest">newest</option>
+        <option value="oldest">oldest</option>
+        <option value="name-asc">name a-z</option>
+        <option value="name-desc">name z-a</option>
+        <option value="size-desc">biggest</option>
+        <option value="size-asc">smallest</option>
+        <option value="manual">manual</option>
+      </select>
+      <button id="btnFavorites" class="sets-favorite-filter" type="button" aria-pressed="false"><i class="ph ph-star" aria-hidden="true"></i> favorites <span id="favoritesCount">0</span></button>
+    </div>
+    <p id="setsCount" class="help-text sets-count" aria-live="polite"></p>
 
     <ul id="listaSets" class="sets-list">
       <!-- Injetado via JS -->
@@ -56,69 +75,19 @@
     <!-- Dropzone Customizada para o Arquivo -->
     <label for="fileInput" class="file-dropzone" id="dropzoneLabel">
       <i class="ph ph-folder-open drop-icon" aria-hidden="true"></i>
-      <span id="fileNameDisplay" class="drop-title">click to select audio file</span>
-      <span class="drop-hint">mp3, wav, flac, m4a, aac, ogg</span>
-      <input type="file" id="fileInput" class="sr-only" accept=".mp3,.opus,.wav,.flac,.m4a,.aac,.ogg,audio/mpeg,audio/mp3,audio/opus,audio/wav,audio/x-wav,audio/flac,audio/x-flac,audio/aac,audio/mp4,audio/x-m4a,audio/ogg,audio/webm,audio/aiff,audio/x-aiff">
+      <span id="fileNameDisplay" class="drop-title">click to select audio files</span>
+      <span class="drop-hint">mp3, wav, flac, m4a, aac, ogg · multiple files ok</span>
+      <input type="file" id="fileInput" class="sr-only" multiple accept=".mp3,.opus,.wav,.flac,.m4a,.aac,.ogg,audio/mpeg,audio/mp3,audio/opus,audio/wav,audio/x-wav,audio/flac,audio/x-flac,audio/aac,audio/mp4,audio/x-m4a,audio/ogg,audio/webm,audio/aiff,audio/x-aiff">
     </label>
+    <div id="fileList" class="file-pick-list" aria-live="polite"></div>
 
-    <button id="btnUpload" class="btn-primary"><i class="ph ph-rocket" aria-hidden="true"></i> upload set</button>
+    <button id="btnUpload" class="btn-primary"><i class="ph ph-rocket" aria-hidden="true"></i> upload selected</button>
     <div id="status" class="status-msg" role="status" aria-live="polite"></div>
   </div>
   </div>
   </main>
 
-  <!-- SoundCloud-style player: collapses to a mini bar, expands to the full deck -->
-  <div id="playerBackdrop" class="player-backdrop" hidden></div>
-
-  <section id="audioPlayerCard" class="audio-player-card" aria-label="set player" aria-hidden="true" inert>
-    <div class="player-progress-track" aria-hidden="true"><div class="player-progress-fill"></div></div>
-
-    <div id="playerMini" class="player-mini">
-      <div class="player-cover" aria-hidden="true"><i class="ph ph-waveform"></i></div>
-      <div class="player-meta">
-        <span class="player-title js-player-title" aria-live="polite">no track playing</span>
-        <span class="player-sub js-player-sub">pick a set to play</span>
-      </div>
-      <button id="playerMiniPlay" class="player-mini-play" type="button" title="play" aria-label="play"><i class="ph ph-play" aria-hidden="true"></i></button>
-      <button id="playerExpand" class="player-icon-btn" type="button" title="expand player" aria-label="expand player" aria-expanded="false" aria-controls="playerFull"><i class="ph ph-caret-up" aria-hidden="true"></i></button>
-      <button id="playerCloseMini" class="player-icon-btn" type="button" title="close player" aria-label="close player"><i class="ph ph-x" aria-hidden="true"></i></button>
-    </div>
-
-    <div id="playerFull" class="player-full">
-      <div class="player-full-bar">
-        <span class="player-now-label">now playing</span>
-        <div class="player-full-actions">
-          <button id="playerCollapse" class="player-icon-btn" type="button" title="collapse player" aria-label="collapse player" aria-expanded="true" aria-controls="playerFull"><i class="ph ph-caret-down" aria-hidden="true"></i></button>
-          <button id="playerCloseFull" class="player-icon-btn" type="button" title="close player" aria-label="close player"><i class="ph ph-x" aria-hidden="true"></i></button>
-        </div>
-      </div>
-
-      <div class="player-hero">
-        <div class="player-cover player-cover-xl" aria-hidden="true"><i class="ph ph-waveform"></i></div>
-        <div class="player-meta player-meta-center">
-          <span class="player-title player-title-lg js-player-title">no track playing</span>
-          <span class="player-sub js-player-sub">pick a set to play</span>
-        </div>
-      </div>
-
-      <div class="player-wave-wrap">
-        <div class="player-wave" id="playerWave">
-          <div class="player-wave-layer player-wave-base" id="playerWaveBase" aria-hidden="true"></div>
-          <div class="player-wave-layer player-wave-fill" id="playerWaveFill" aria-hidden="true"></div>
-          <input type="range" id="playerSeek" class="player-seek" min="0" max="1000" step="1" value="0" aria-label="seek set">
-        </div>
-        <div class="player-times"><span id="playerElapsed">0:00</span><span id="playerDuration">0:00</span></div>
-      </div>
-
-      <div class="player-transport">
-        <button id="btnSkipBack" class="player-skip" type="button" title="back 15 seconds" aria-label="back 15 seconds">-15s</button>
-        <button id="playerPlay" class="player-play" type="button" title="play" aria-label="play"><i class="ph ph-play" aria-hidden="true"></i></button>
-        <button id="btnSkipForward" class="player-skip" type="button" title="forward 15 seconds" aria-label="forward 15 seconds">+15s</button>
-      </div>
-    </div>
-
-    <audio id="audioPlayer" preload="metadata"></audio>
-  </section>
+  <input type="file" id="coverInput" class="sr-only" accept="image/png,image/jpeg,image/webp">
 
   <div id="toastContainer" class="toast-container"></div>
 

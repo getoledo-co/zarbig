@@ -6,6 +6,7 @@ hub pessoal de dj/tools. quatro ferramentas em html/css/js puro, sem build.
 - `pages/sets.html` — gerencia, reproduz e distribui dj sets (supabase storage).
 - `pages/sorter.html` — analisa, categoriza, renomeia e exporta uma pasta de música local.
 - `pages/files.html` — upload, download e exclusão de qualquer arquivo (admin only).
+- `shell.html` — shell persistente: mantém o player tocando enquanto a página de conteúdo navega dentro de um iframe.
 
 ## como rodar
 
@@ -26,6 +27,7 @@ depois abra <http://localhost:8000>.
 ```
 .
 ├── index.html              # hub com os quatro cards
+├── shell.html              # shell + player persistente (conteúdo num iframe)
 ├── manifest.json           # manifest pwa
 ├── pages/
 │   ├── extractor.html
@@ -41,6 +43,9 @@ depois abra <http://localhost:8000>.
     │   └── sorter.css      # regras específicas do track sorter
     └── js/
         ├── main.js         # utils globais (window.mostrarToast, window.fetchWithTimeout, window.showCustomModal)
+        ├── shell.js        # roteia o iframe e conecta o player ao conteúdo
+        ├── shell-redirect.js # redireciona páginas top-level para o shell
+        ├── player.js       # player persistente: fila, waveform, resume, media session
         ├── extractor.js
         ├── sets.js         # es module (importa o supabase via cdn)
         ├── files.js        # es module: file share (admin only, pasta files/ do bucket)
@@ -59,6 +64,7 @@ depois abra <http://localhost:8000>.
 | html5 / css3 / js (es modules) | tudo, sem bundler, framework ou typescript |
 | [supabase](https://supabase.com) storage | bucket `dj-sets`: upload, list, remove e getpublicurl |
 | `@supabase/supabase-js@2` | via cdn jsdelivr (entrada `+esm`) |
+| `mpg123-decoder` | via cdn jsdelivr: picos de waveform em streaming, sem decodificar o arquivo inteiro em memória |
 | youtube data api v3 | busca de vídeos (`/youtube/v3/search`) — **apenas no admin mode**; público usa `r.jina.ai` |
 | [phosphor icons](https://phosphoricons.com) | via cdn unpkg |
 
@@ -127,10 +133,15 @@ api: `GET /health`, `GET /status`, `POST /download`, `POST /cancel`, `POST /fold
 
 
 
-- upload de áudio para o bucket — nome final: `<timestamp>--<nome_normalizado>.<ext>`;
-- lista os sets e reproduz no player fixo estilo soundcloud: mini bar que sobe ao dar play, deck expandido com waveform/seek, ±15s e capa gerada;
-- copia o link do set (`?set=<arquivo>`), que abre a página de sets já tocando o set;
-- excluir um set ou limpar o bucket exige **admin mode** (senha digitada → md5 comparado com `ADMIN_HASH`).
+- upload de áudio para o bucket — nome final: `<timestamp>--<nome_normalizado>.<ext>`, com seleção de vários arquivos de uma vez;
+- player persistente no `shell.html`: mini bar que sobe ao dar play, deck expandido com waveform real (picos MP3 analisados em streaming e cacheados), seek por arrasto, ±15s, fila/up next, próximo/anterior e auto-avanço ao terminar;
+- busca por título/arquivo, ordenação (manual, novos, antigos, nome, tamanho) e favoritos locais (estrela + filtro);
+- retomada automática de onde parou (posição salva por set no `localStorage`) e compartilhamento com "start at" (`?set=<arquivo>&t=<segundos>`);
+- **media session**: controles de play/pause/anterior/próximo/seek na notificação/tela bloqueada da OS; título e capa do set;
+- tocar em qualquer lugar da linha do set inicia a reprodução (o antigo botão de play verde saiu); no fim da linha ficam só o favorito e o menu `...`, que concentra download, copiar link e, no admin, apagar;
+- copia o link do set (`?set=<arquivo>`), que abre o shell, carrega a tela de sets e expande o player já tocando;
+- excluir um set ou limpar o bucket exige **admin mode** (senha digitada → md5 comparado com `ADMIN_HASH`);
+- no admin: renomear sem reenviar (grava em `_meta/titles.json`), capa customizada (`covers/<arquivo>.jpg`), reordenar (`_meta/order.json`), upload em lote e paginação da listagem.
 
 ### file share (`pages/files.html`)
 
@@ -147,6 +158,10 @@ api: `GET /health`, `GET /status`, `POST /download`, `POST /cancel`, `POST /fold
 | parâmetros de busca | `localStorage.zb_admin_cfg` (salvos pelo card `admin tools`: `maxResults`, `delayMs`, `suffixes[]`, `useApi`, `autoPick`) |
 | supabase url / anon key | `assets/js/sets.js:6-7` |
 | bucket | `assets/js/sets.js:8` (`dj-sets`) |
+| títulos dos sets | `_meta/titles.json` no bucket |
+| ordem manual | `_meta/order.json` no bucket |
+| capas | `covers/<arquivo>.jpg` no bucket |
+| posição/favoritos/waveform | `localStorage`: `zb_pos:*`, `zb_set_favorites`, `zb_wave_v2:*` |
 | pasta do file share | `assets/js/files.js` (`PREFIX` = `files`) |
 | hash da senha admin | `assets/js/sets.js:9` e `assets/js/extractor.js:2` (`ADMIN_HASH`, md5) |
 | gradiente global de fundo | `localStorage.zb_bg_gradient` (`{ c1, c2, c3 }`); default em `assets/css/base.css` (`--bg-grad-1..3`), editável pelo widget flutuante que aparece no **admin mode** de qualquer página |

@@ -43,8 +43,9 @@ window.fetchWithTimeout = async function (url, options = {}, timeoutMs = 9000) {
 
 // Modal popup shared by every page (replaces prompt/confirm).
 // Resolves with the typed value (prompt), true (confirm) or null/false (cancel).
-window.showCustomModal = function ({ title = 'confirmation', message = '', isPrompt = false, placeholder = '' } = {}) {
+window.showCustomModal = function ({ title = 'confirmation', message = '', isPrompt = false, placeholder = '', inputType = 'password', value = '' } = {}) {
   return new Promise((resolve) => {
+    const inputKind = inputType === 'text' ? 'text' : 'password';
     const overlay = document.createElement('div');
     overlay.className = 'custom-modal-overlay';
     // apg dialog pattern: the overlay is the modal dialog and the title names it,
@@ -57,7 +58,7 @@ window.showCustomModal = function ({ title = 'confirmation', message = '', isPro
       <div class="custom-modal-card">
         <h3 class="section-title" id="modalTitle" style="margin-bottom: 10px;">${title}</h3>
         <div class="custom-modal-msg">${window.escapeHtml(message)}</div>
-        ${isPrompt ? `<input type="password" id="modalInput" class="custom-modal-input" placeholder="${placeholder}">` : ''}
+        ${isPrompt ? `<input type="${inputKind}" id="modalInput" class="custom-modal-input" placeholder="${window.escapeHtml(placeholder)}" value="${window.escapeHtml(value)}">` : ''}
         <div class="custom-modal-actions">
           <button id="modalBtnCancel" class="btn-modal-cancel">cancel</button>
           <button id="modalBtnConfirm" class="btn-primary">confirm</button>
@@ -94,6 +95,7 @@ window.showCustomModal = function ({ title = 'confirmation', message = '', isPro
     const input = overlay.querySelector('#modalInput');
     if (input) {
       input.focus();
+      if (input.value) input.select();
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -128,6 +130,19 @@ window.escapeHtml = function (value) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 };
+
+// The shell owns the persistent player; it broadcasts the view state so the
+// content page can keep its tail clear of the mini bar and lock scroll while
+// the full deck or the queue sheet is open.
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin) return;
+  if (window.parent !== window && event.source !== window.parent) return;
+  const data = event.data;
+  if (!data || data.source !== 'zarbig-shell' || data.type !== 'player-state') return;
+  const state = data.state || {};
+  document.body.classList.toggle('is-playing', Boolean(state.open));
+  document.body.classList.toggle('is-player-expanded', Boolean(state.expanded));
+});
 
 // strips characters that break downloads or local file systems
 window.sanitizeFileName = function (value) {
