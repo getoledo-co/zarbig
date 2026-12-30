@@ -521,6 +521,8 @@ async function loadSets() {
       deepLinkTarget.li.classList.add('set-card-target');
       deepLinkTarget.li.scrollIntoView({ behavior: 'smooth', block: 'center' });
       deepLinkTarget.play(true);
+      // let the page and the mini bar settle, then open the full deck
+      setTimeout(expandPlayer, 350);
     } else {
       mostrarToast('set not found');
     }
